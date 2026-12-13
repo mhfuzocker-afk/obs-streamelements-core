@@ -123,13 +123,18 @@ public:
 						return nullptr;
 					}
 
+					const auto *voi = video_output_get_info(video);
+					if (!voi || !voi->width || !voi->height) {
+						blog(LOG_ERROR, "[SE.Live scaling fix] Invalid video output dimensions");
+						return nullptr;
+					}
+
 					result =
 						SETRACE_AUTODECREF(DeserializeObsVideoEncoder(
 						m_obsEncoderInfo));
 
 					if (result) {
-						switch (video_output_get_format(
-							obs_get_video())) {
+						switch (video_output_get_format(video)) {
 						case VIDEO_FORMAT_I420:
 						case VIDEO_FORMAT_NV12:
 						case VIDEO_FORMAT_I010:
@@ -141,21 +146,23 @@ public:
 								VIDEO_FORMAT_NV12);
 						}
 
-						uint32_t width, height;
-						m_videoCompositionBase
-							->GetVideoBaseDimensions(
-								&width,
-								&height);
-
-						//
-						// This will prevent obs_encoder_get_width & obs_encoder_get_height from crashing due to video output being improperly initialized for SOME REASON
-						// https://app.bugsplat.com/v2/crash?database=OBS_Live&id=1488897
-						//
-						obs_encoder_set_scaled_size(
-							result, width, height);
-
-						obs_encoder_set_video(result,
-								      video);
+						// Preserve a requested encoder size; otherwise use the
+						// actual output dimensions, not the canvas base size.
+						uint32_t width = voi->width;
+						uint32_t height = voi->height;
+						if (m_obsEncoderInfo->GetType() == VTYPE_DICTIONARY) {
+							auto d = m_obsEncoderInfo->GetDictionary();
+							if (d->GetType("width") == VTYPE_INT &&
+							    d->GetType("height") == VTYPE_INT &&
+							    d->GetInt("width") > 0 && d->GetInt("height") > 0) {
+								width = d->GetInt("width");
+								height = d->GetInt("height");
+							}
+						}
+						obs_encoder_set_scaled_size(result, width, height);
+						obs_encoder_set_video(result, video);
+						blog(LOG_INFO, "[SE.Live scaling fix] source=%ux%u requested=%ux%u",
+						     voi->width, voi->height, width, height);
 
 						m_customEncoder = SETRACE_ADDREF(
 							obs_encoder_get_ref(
