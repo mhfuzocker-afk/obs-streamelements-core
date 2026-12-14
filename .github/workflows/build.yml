@@ -69,10 +69,11 @@ jobs:
           cd /d C:\local\obs-studio
           set "CL=/wd4244 /wd4047 %CL%"
           cmake --build build_x64 --config RelWithDebInfo
-
-      - name: Upload patched DLL
+      - name: Upload patched DLL and debug symbols
         uses: actions/upload-artifact@v4
         with:
-          name: SELive-Scaling-Fix-Windows-x64
-          path: C:/local/obs-studio/build_x64/rundir/RelWithDebInfo/obs-plugins/64bit/obs-streamelements-core.dll
+          name: SELive-Scaling-Fix-V2-Windows-x64
+          path: |
+            C:/local/obs-studio/build_x64/rundir/RelWithDebInfo/obs-plugins/64bit/obs-streamelements-core.dll
+            C:/local/obs-studio/build_x64/**/obs-streamelements-core.pdb
           if-no-files-found: error
