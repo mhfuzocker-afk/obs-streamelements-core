@@ -141,18 +141,13 @@ public:
 								VIDEO_FORMAT_NV12);
 						}
 
-						uint32_t width, height;
-						m_videoCompositionBase
-							->GetVideoBaseDimensions(
-								&width,
-								&height);
+					const auto *videoInfo = video_output_get_info(video);
 
-						//
-						// This will prevent obs_encoder_get_width & obs_encoder_get_height from crashing due to video output being improperly initialized for SOME REASON
-						// https://app.bugsplat.com/v2/crash?database=OBS_Live&id=1488897
-						//
-						obs_encoder_set_scaled_size(
-							result, width, height);
+if (videoInfo && videoInfo->width && videoInfo->height &&
+    !obs_encoder_active(result)) {
+    obs_encoder_set_scaled_size(
+        result, videoInfo->width, videoInfo->height);
+}
 
 						obs_encoder_set_video(result,
 								      video);
